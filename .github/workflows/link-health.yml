@@ -54,10 +54,40 @@ jobs:
         id: lychee
         uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
         with:
-          args: --no-progress --verbose --timeout 45 --accept "200..=299,429" "src/content/sites/*.md"
+          args: --no-progress --verbose --accept "200..=299,429" "src/content/sites/*.md"
           fail: false
           jobSummary: true
           output: lychee/out.md
+
+      # Runners often fail to reach a healthy site once, so only links that fail
+      # again are reported. Exit code 2 means broken links; anything else is a
+      # checker error and always counts as a failure.
+      - name: Recheck failed links
+        id: recheck
+        env:
+          LYCHEE_EXIT_CODE: ${{ steps.lychee.outputs.exit_code }}
+        run: |
+          failed=false
+          case "$LYCHEE_EXIT_CODE" in 0 | 2) ;; *) failed=true ;; esac
+
+          while IFS= read -r line; do
+            url="$(sed -E 's/^[^<]*<([^>]+)>.*/\1/' <<< "$line")"
+            code="$(curl -4 -sL -o /dev/null -w '%{http_code}' --max-time 30 \
+              --retry 3 --retry-delay 10 --retry-all-errors -- "$url" || true)"
+            case "$code" in
+              2?? | 429)
+                echo "Recovered: $url"
+                grep -vxF -- "$line" lychee/out.md > report.md || true
+                mv report.md lychee/out.md
+                ;;
+              *)
+                echo "Still failing ($code): $url"
+                failed=true
+                ;;
+            esac
+          done < <(grep -E '^\* \[[^]]+\] <https://' lychee/out.md | sort -u)
+
+          echo "failed=$failed" >> "$GITHUB_OUTPUT"
 
       # A lapsed domain usually answers 200 from a parking page, which a plain
       # status check reports as healthy.
@@ -73,7 +103,7 @@ jobs:
           { echo; cat moved.md; } >> lychee/out.md
 
       - name: Create or update failure issue
-        if: steps.lychee.outputs.exit_code != '0' || steps.moved.outputs.failed == 'true'
+        if: steps.recheck.outputs.failed != 'false' || steps.moved.outputs.failed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -106,7 +136,7 @@ jobs:
           fi
 
       - name: Close resolved failure issue
-        if: steps.lychee.outputs.exit_code == '0' && steps.moved.outputs.failed == 'false'
+        if: steps.recheck.outputs.failed == 'false' && steps.moved.outputs.failed == 'false'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
