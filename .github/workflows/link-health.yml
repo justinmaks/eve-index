@@ -14,6 +14,21 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  keep-alive:
+    name: Keep the schedule enabled
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+
+    steps:
+      # GitHub disables scheduled workflows after 60 days without repository
+      # activity. Re-enabling the workflow on every run restarts that countdown.
+      - name: Re-enable this workflow
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/link-health.yml/enable"
+
   check:
     name: Check listing links
     runs-on: ubuntu-latest
@@ -21,7 +36,9 @@ jobs:
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Ensure link-health label exists
         env:
@@ -35,15 +52,66 @@ jobs:
 
       - name: Check external listing links
         id: lychee
-        uses: lycheeverse/lychee-action@v2
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
         with:
-          args: --no-progress --verbose "src/content/sites/*.md"
+          args: --no-progress --verbose --accept "200..=299,429" "src/content/sites/*.md"
           fail: false
           jobSummary: true
           output: lychee/out.md
 
+      # Runners often fail to reach a healthy site once, so only links that fail
+      # again are reported. Exit code 2 means broken links; anything else is a
+      # checker error and always counts as a failure.
+      - name: Recheck failed links
+        id: recheck
+        env:
+          LYCHEE_EXIT_CODE: ${{ steps.lychee.outputs.exit_code }}
+        run: |
+          failed=false
+          case "$LYCHEE_EXIT_CODE" in 0 | 2) ;; *) failed=true ;; esac
+
+          mapfile -t lines < <(grep -E '^\* \[[^]]+\] <https://' lychee/out.md | sort -u)
+          results="$(mktemp -d)"
+          for i in "${!lines[@]}"; do
+            url="$(sed -E 's/^[^<]*<([^>]+)>.*/\1/' <<< "${lines[$i]}")"
+            curl -4 -sL -o /dev/null -w '%{http_code}' --max-time 20 \
+              --retry 2 --retry-delay 10 --retry-all-errors -- "$url" \
+              > "$results/$i" &
+          done
+          wait
+
+          for i in "${!lines[@]}"; do
+            code="$(cat "$results/$i")"
+            case "$code" in
+              2?? | 429)
+                echo "Recovered: ${lines[$i]}"
+                grep -vxF -- "${lines[$i]}" lychee/out.md > report.md || true
+                mv report.md lychee/out.md
+                ;;
+              *)
+                echo "Still failing ($code): ${lines[$i]}"
+                failed=true
+                ;;
+            esac
+          done
+
+          echo "failed=$failed" >> "$GITHUB_OUTPUT"
+
+      # A lapsed domain usually answers 200 from a parking page, which a plain
+      # status check reports as healthy.
+      - name: Check for parked or moved domains
+        id: moved
+        run: |
+          if node scripts/check-moved-links.mjs > moved.md; then
+            echo "failed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "failed=true" >> "$GITHUB_OUTPUT"
+          fi
+          cat moved.md >> "$GITHUB_STEP_SUMMARY"
+          { echo; cat moved.md; } >> lychee/out.md
+
       - name: Create or update failure issue
-        if: steps.lychee.outputs.exit_code != '0'
+        if: steps.recheck.outputs.failed != 'false' || steps.moved.outputs.failed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -55,10 +123,19 @@ jobs:
             --json number \
             --jq '.[0].number')"
 
+          failures() { grep -E '^\* (\[|[a-z0-9-]+\.md:)' | sort -u || true; }
+
           if [ -n "$issue_number" ]; then
+            before="$(gh issue view "$issue_number" --json body --jq .body | tr -d '\r' | failures)"
+            after="$(failures < lychee/out.md)"
             gh issue edit "$issue_number" \
               --title "Listing link health failures" \
               --body-file lychee/out.md
+            # Edits do not notify anyone, so comment when the failures change.
+            if [ "$before" != "$after" ]; then
+              printf 'The failing links changed:\n\n%s\n' "$after" |
+                gh issue comment "$issue_number" --body-file -
+            fi
           else
             gh issue create \
               --title "Listing link health failures" \
@@ -67,7 +144,7 @@ jobs:
           fi
 
       - name: Close resolved failure issue
-        if: steps.lychee.outputs.exit_code == '0'
+        if: steps.recheck.outputs.failed == 'false' && steps.moved.outputs.failed == 'false'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}

@@ -28,18 +28,24 @@ const searchText = [
   <a
     class="site-card-detail-link"
     href={`/sites/${site.id}/`}
-    aria-label={`View ${name} details`}></a>
+    aria-label={`View ${name} details`}
+  ></a>
   <div class="site-card-heading">
-    <FaviconTile name={name} url={url} loading="lazy" /><div>
-      <p class="site-card-category">{categoryBySlug(category)?.label}</p><h3>
-        <a href={url} target="_blank" rel="noopener noreferrer"
-          >{name}<span class="sr-only"> (opens in a new tab)</span></a
-        >
+    <FaviconTile name={name} url={url} loading="lazy" />
+    <div>
+      <p class="site-card-category">{categoryBySlug(category)?.label}</p>
+      <h3>
+        <a href={url} target="_blank" rel="noopener noreferrer">
+          {name}
+          <span class="sr-only"> (opens in a new tab)</span>
+        </a>
       </h3>
     </div>
   </div>
   <p class="site-card-summary">{summary}</p>
   <ul class="tag-list" aria-label={`${name} tags`}>
-    {tags.map((tag) => <li>{tag}</li>)}
+    {tags.map((tag) => (
+      <li>{tag}</li>
+    ))}
   </ul>
 </article>

@@ -29,6 +29,8 @@
 
         status.textContent = `TQ ONLINE // ${formatTqPlayerCount(payload.players)} CAPSULEERS`;
       } catch {
+        // Superseded or cancelled on page hide: leave the last status alone.
+        if (activeRequest !== request) return;
         status.textContent = "TQ STATUS UNAVAILABLE";
       } finally {
         window.clearTimeout(timeout);
@@ -40,19 +42,20 @@
 
     void refreshStatus();
 
-    const refreshInterval = window.setInterval(() => {
+    // Timers are paused while a page sits in the back/forward cache.
+    window.setInterval(() => {
       if (document.visibilityState === "visible") {
         void refreshStatus();
       }
     }, 60_000);
 
-    window.addEventListener(
-      "pagehide",
-      () => {
-        activeRequest?.abort();
-        window.clearInterval(refreshInterval);
-      },
-      { once: true },
-    );
+    window.addEventListener("pagehide", () => {
+      const request = activeRequest;
+      activeRequest = undefined;
+      request?.abort();
+    });
+    window.addEventListener("pageshow", (event) => {
+      if (event.persisted) void refreshStatus();
+    });
   }
 </script>

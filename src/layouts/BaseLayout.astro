@@ -6,9 +6,10 @@ import "../styles/global.css";
 interface Props {
   title: string;
   description: string;
+  noindex?: boolean;
 }
 
-const { title, description } = Astro.props;
+const { title, description, noindex = false } = Astro.props;
 const siteUrl = Astro.site ?? Astro.url;
 const canonicalUrl = new URL(Astro.url.pathname, siteUrl);
 const pageTitle = title === "EVE Index" ? title : `${title} | EVE Index`;
@@ -24,7 +25,11 @@ const pageTitle = title === "EVE Index" ? title : `${title} | EVE Index`;
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="theme-color" content="#10181f" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
-    <link rel="canonical" href={canonicalUrl} />
+    {noindex ? (
+      <meta name="robots" content="noindex" />
+    ) : (
+      <link rel="canonical" href={canonicalUrl} />
+    )}
     <meta name="description" content={description} />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="EVE Index" />
@@ -34,9 +39,15 @@ const pageTitle = title === "EVE Index" ? title : `${title} | EVE Index`;
     <title>{pageTitle}</title>
   </head>
   <body>
-    <a class="skip-link" href="#main-content">Skip to content</a>
+    <a class="skip-link" href="#main-content">
+      Skip to content
+    </a>
     <Header />
-    <main id="main-content" class="site-main">
+    <main
+      id="main-content"
+      class="site-main"
+      data-pagefind-body={noindex ? undefined : true}
+    >
       <slot />
     </main>
     <Footer />

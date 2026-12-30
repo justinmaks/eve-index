@@ -14,17 +14,19 @@ const sites = (
 >
   <section class="hero scan-grid" aria-labelledby="eve-index-title">
     <div class="container hero-copy">
-      <p class="eyebrow">Capsuleer Utility Directory</p><h1
-        id="eve-index-title"
-      >
-        Find the right tool. Get back to space.
-      </h1><p>
+      <p class="eyebrow">Capsuleer Utility Directory</p>
+      <h1 id="eve-index-title">Find the right tool. Get back to space.</h1>
+      <p>
         A focused, independent index of useful EVE Online tools, selected for
         active capsuleers.
-      </p><a class="hero-action" href="#browse">Browse {sites.length} tools</a>
+      </p>
+      <a class="hero-action" href="#browse">
+        Browse {sites.length} tools
+      </a>
     </div>
   </section>
   <div id="browse" class="container browse-sections">
-    <CategoryGrid /><Directory sites={sites} />
+    <CategoryGrid />
+    <Directory sites={sites} />
   </div>
 </BaseLayout>

@@ -16,6 +16,7 @@ export default defineConfig({
         "connect-src 'self' https://esi.evetech.net",
         "object-src 'none'",
         "base-uri 'self'",
+        "form-action 'self'",
       ],
       scriptDirective: { resources: ["'self'"] },
       styleDirective: { resources: ["'self'"] },

@@ -24,9 +24,9 @@ const categoryRecord = categoryBySlug(category);
 
 <BaseLayout title={name} description={summary}>
   <article class="container detail-page">
-    <a class="back-link" href={`/categories/${category}/`}
-      >&#8592; {categoryRecord?.label}</a
-    >
+    <a class="back-link" href={`/categories/${category}/`}>
+      &#8592; {categoryRecord?.label}
+    </a>
     <header class="detail-header">
       <FaviconTile
         name={name}
@@ -36,26 +36,28 @@ const categoryRecord = categoryBySlug(category);
         loading="lazy"
       />
       <div>
-        <p class="eyebrow">Verified utility record</p><h1>{name}</h1><p>
-          {summary}
-        </p>
+        <p class="eyebrow">Verified utility record</p>
+        <h1>{name}</h1>
+        <p>{summary}</p>
       </div>
     </header>
     <ul class="tag-list" aria-label={`${name} tags`}>
-      {tags.map((tag) => <li>{tag}</li>)}
+      {tags.map((tag) => (
+        <li>{tag}</li>
+      ))}
     </ul>
-    <div class="editorial-copy"><Content /></div>
+    <div class="editorial-copy">
+      <Content />
+    </div>
     <div class="detail-links">
       <ExternalLink class="primary-link" href={url} label={`Visit ${name}`} />
-      {
-        repository && (
-          <ExternalLink
-            class="repository-link"
-            href={repository}
-            label={`Source code`}
-          />
-        )
-      }
+      {repository && (
+        <ExternalLink
+          class="repository-link"
+          href={repository}
+          label={`Source code`}
+        />
+      )}
     </div>
   </article>
 </BaseLayout>

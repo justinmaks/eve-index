@@ -5,9 +5,8 @@ repository: https://github.com/isomerc/nicotine
 summary: >-
   Multi-client window manager for Windows and Linux with live preview
   thumbnails, fast client switching, and per-character hotkeys.
-category: intel-safety
+category: client-utilities
 tags:
-  - intel
   - reference
 status: active
 ---

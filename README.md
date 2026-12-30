@@ -12,7 +12,7 @@ The site is built with Astro and published as static HTML at [index.stin.win](ht
 
 ## Development
 
-Use a current Node.js LTS release and npm.
+Use the Node.js LTS release pinned in [`.node-version`](.node-version) and npm. CI and Cloudflare Pages build with the same version.
 
 ```bash
 npm ci
