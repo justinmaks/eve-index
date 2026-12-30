@@ -74,7 +74,7 @@ export const categories = [
     slug: "client-utilities",
     label: "Client & Character Utilities",
     description:
-      "Tools for managing game clients, settings, and character progress.",
+      "Tools for managing game clients, settings, characters, and corporations.",
   },
 ] as const satisfies readonly {
   slug: CategorySlug;
