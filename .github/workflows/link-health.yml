@@ -54,7 +54,7 @@ jobs:
         id: lychee
         uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
         with:
-          args: --no-progress --verbose --accept "200..=299,429" "src/content/sites/*.md"
+          args: --no-progress --verbose --timeout 45 --accept "200..=299,429" "src/content/sites/*.md"
           fail: false
           jobSummary: true
           output: lychee/out.md
