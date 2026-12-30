@@ -57,8 +57,11 @@ body:
         - Industry & Mining
         - Planetary Interaction
         - Markets & Trade
+        - Hauling & Logistics
         - Wormholes
         - Intel & Safety
+        - Reference & Data
+        - Client & Character Utilities
     validations:
       required: true
 
