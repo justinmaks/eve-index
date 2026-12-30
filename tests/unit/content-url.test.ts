@@ -12,6 +12,11 @@ describe("canonical content URLs", () => {
     );
   });
 
+  it("rejects schemes other than https", () => {
+    expect(hasCanonicalUrlShape("http://example.com/")).toBe(false);
+    expect(hasCanonicalUrlShape("javascript:alert(1)")).toBe(false);
+  });
+
   it("rejects malformed URLs", () => {
     expect(hasCanonicalUrlShape("not-a-url")).toBe(false);
   });

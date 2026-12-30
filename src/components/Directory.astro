@@ -12,18 +12,19 @@ const { sites, heading = "Tools directory" } = Astro.props;
 <section class="directory" aria-labelledby="directory-heading" data-directory>
   <div class="directory-heading section-heading">
     <div>
-      <p class="eyebrow">Verified utility records</p><h2 id="directory-heading">
-        {heading}
-      </h2>
-    </div><p class="result-count" aria-live="polite" data-result-count>
+      <p class="eyebrow">Verified utility records</p>
+      <h2 id="directory-heading">{heading}</h2>
+    </div>
+    <p class="result-count" aria-live="polite" data-result-count>
       {sites.length}
       {sites.length === 1 ? "tool" : "tools"}
     </p>
   </div>
   <div class="directory-layout">
-    <form class="filter-panel" data-filters>
+    <form class="filter-panel" data-filters data-pagefind-ignore>
       <div class="field">
-        <label for="tool-search">Search tools</label><input
+        <label for="tool-search">Search tools</label>
+        <input
           id="tool-search"
           name="query"
           type="search"
@@ -31,36 +32,38 @@ const { sites, heading = "Tools directory" } = Astro.props;
         />
       </div>
       <div class="field">
-        <label for="tool-category">Category</label><select
-          id="tool-category"
-          name="category"
-          ><option value="">All categories</option>{
-            categories.map((category) => (
-              <option value={category.slug}>{category.label}</option>
-            ))
-          }</select
-        >
+        <label for="tool-category">Category</label>
+        <select id="tool-category" name="category">
+          <option value="">All categories</option>
+          {categories.map((category) => (
+            <option value={category.slug}>{category.label}</option>
+          ))}
+        </select>
       </div>
       <fieldset>
-        <legend>Tags</legend><div class="tag-options">
-          {
-            tags.map((tag) => (
-              <label>
-                <>
-                  <input type="checkbox" name="tags" value={tag} />
-                  <span>{tag}</span>
-                </>
-              </label>
-            ))
-          }
+        <legend>Tags</legend>
+        <div class="tag-options">
+          {tags.map((tag) => (
+            <label>
+              <>
+                <input type="checkbox" name="tags" value={tag} />
+                <span>{tag}</span>
+              </>
+            </label>
+          ))}
         </div>
       </fieldset>
-      <button class="reset-button" type="reset">Reset filters</button>
+      <button class="reset-button" type="reset">
+        Reset filters
+      </button>
     </form>
     <div class="directory-results">
       <div class="site-grid">
-        {sites.map((site) => <SiteCard site={site} />)}
-      </div><p class="empty-state" hidden data-empty-state>
+        {sites.map((site) => (
+          <SiteCard site={site} />
+        ))}
+      </div>
+      <p class="empty-state" hidden data-empty-state>
         No tools match these filters.
       </p>
     </div>
@@ -84,14 +87,49 @@ const { sites, heading = "Tools directory" } = Astro.props;
       !(categorySelect instanceof HTMLSelectElement)
     )
       continue;
+    const tagInputs = [
+      ...(form?.querySelectorAll<HTMLInputElement>('input[name="tags"]') ?? []),
+    ];
+    // Filters live in the URL (?q=…&category=…&tag=…) so views can be shared.
+    // Unknown categories and tags are ignored.
+    const readUrl = () => {
+      const params = new URLSearchParams(window.location.search);
+      const category = params.get("category") ?? "";
+      const urlTags = params.getAll("tag");
+      queryInput.value = params.get("q") ?? "";
+      categorySelect.value = [...categorySelect.options].some(
+        (option) => option.value === category,
+      )
+        ? category
+        : "";
+      for (const input of tagInputs)
+        input.checked = urlTags.includes(input.value);
+      return Boolean(
+        queryInput.value ||
+        categorySelect.value ||
+        tagInputs.some((input) => input.checked),
+      );
+    };
+    const writeUrl = () => {
+      const params = new URLSearchParams();
+      if (queryInput.value.trim()) params.set("q", queryInput.value.trim());
+      if (categorySelect.value) params.set("category", categorySelect.value);
+      for (const input of tagInputs)
+        if (input.checked) params.append("tag", input.value);
+      const { pathname, hash } = window.location;
+      const search = params.size ? `?${params}` : "";
+      try {
+        window.history.replaceState(null, "", `${pathname}${search}${hash}`);
+      } catch {
+        // Safari rate-limits history updates; filtering still works without it.
+      }
+    };
     const update = () => {
       const query = queryInput.value.trim().toLowerCase();
       const category = categorySelect.value;
-      const selectedTags = [
-        ...(form?.querySelectorAll<HTMLInputElement>(
-          'input[name="tags"]:checked',
-        ) ?? []),
-      ].map((input) => input.value);
+      const selectedTags = tagInputs
+        .filter((input) => input.checked)
+        .map((input) => input.value);
       let visibleCount = 0;
       for (const card of cards) {
         const cardTags = (card.dataset.tags ?? "").split(" ");
@@ -106,7 +144,31 @@ const { sites, heading = "Tools directory" } = Astro.props;
         count.textContent = `${visibleCount} ${visibleCount === 1 ? "tool" : "tools"}`;
       if (emptyState) emptyState.hidden = visibleCount !== 0;
     };
-    form?.addEventListener("input", update);
-    form?.addEventListener("reset", () => window.setTimeout(update));
+    const updateAndShare = () => {
+      update();
+      writeUrl();
+    };
+    form?.addEventListener("input", updateAndShare);
+    // Filtering is client-side only, so Enter must not submit and reload.
+    form?.addEventListener("submit", (event) => event.preventDefault());
+    form?.addEventListener("reset", () => window.setTimeout(updateAndShare));
+    const hasUrlFilters = readUrl();
+    update();
+    // Browsers restore form values late on back/reload, so apply the URL again.
+    window.addEventListener("pageshow", (event) => {
+      if (!event.persisted) readUrl();
+      update();
+    });
+    // Bring a shared view's results into sight, but leave back/reload scrolling
+    // to the browser.
+    const [navigation] = performance.getEntriesByType(
+      "navigation",
+    ) as PerformanceNavigationTiming[];
+    if (
+      hasUrlFilters &&
+      !window.location.hash &&
+      navigation?.type === "navigate"
+    )
+      directory.querySelector(".directory-results")?.scrollIntoView();
   }
 </script>

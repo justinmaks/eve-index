@@ -1,6 +1,7 @@
 export function hasCanonicalUrlShape(value: string) {
   try {
-    return new URL(value).search === "";
+    const url = new URL(value);
+    return url.protocol === "https:" && url.search === "";
   } catch {
     return false;
   }

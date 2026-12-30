@@ -3,6 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=22.23.4"
+  },
   "scripts": {
     "dev": "astro dev",
     "favicon": "node scripts/generate-favicon.mjs",
@@ -17,23 +20,19 @@
     "test:e2e": "playwright test --pass-with-no-tests"
   },
   "devDependencies": {
-    "@astrojs/check": "^0.9.9",
-    "@astrojs/sitemap": "^3.7.3",
-    "@playwright/test": "^1.61.1",
-    "@tailwindcss/vite": "^4.3.2",
-    "astro": "^7.0.7",
-    "eslint": "^10.7.0",
-    "pagefind": "^1.5.2",
-    "prettier": "^3.9.5",
-    "prettier-plugin-astro": "^0.14.1",
-    "tailwindcss": "^4.3.2",
-    "tsx": "^4.23.0",
-    "typescript": "^5.9.3",
-    "typescript-eslint": "^8.63.0",
-    "vitest": "^4.1.10"
-  },
-  "dependencies": {
-    "lucide-astro": "^0.556.0",
-    "zod": "^4.4.3"
+    "@astrojs/check": "^0.9.12",
+    "@astrojs/sitemap": "^3.7.8",
+    "@playwright/test": "^1.66.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "astro": "^7.5.5",
+    "eslint": "^10.17.0",
+    "pagefind": "^1.6.0",
+    "prettier": "^3.10.3",
+    "prettier-plugin-astro": "^1.1.2",
+    "sharp": "^0.35.6",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.79.0",
+    "vitest": "^5.1.2"
   }
 }

@@ -9,7 +9,8 @@ export default defineConfig({
     trace: "retain-on-failure",
   },
   webServer: {
-    command: "npm run preview -- --host 127.0.0.1",
+    // --ignore-lock keeps the server in the foreground, where Playwright can manage it.
+    command: "npm run preview -- --host 127.0.0.1 --ignore-lock",
     url: "http://127.0.0.1:4321",
     reuseExistingServer: !process.env.CI,
   },

@@ -8,7 +8,7 @@ const canonicalUrl = z
   .url()
   .refine(
     hasCanonicalUrlShape,
-    "Canonical URLs must not contain a query string",
+    "Canonical URLs must use https and not contain a query string",
   );
 
 const sites = defineCollection({

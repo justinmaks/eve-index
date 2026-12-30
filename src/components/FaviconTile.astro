@@ -26,9 +26,12 @@ const initial = name.charAt(0).toUpperCase();
     width={size}
     height={size}
     loading={loading}
+    referrerpolicy="no-referrer"
     data-favicon-image
   />
-  <span class="favicon-letter" hidden data-favicon-fallback>{initial}</span>
+  <span class="favicon-letter" hidden data-favicon-fallback>
+    {initial}
+  </span>
 </span>
 
 <script>
@@ -37,10 +40,13 @@ const initial = name.charAt(0).toUpperCase();
   )) {
     if (image.dataset.fallbackReady) continue;
     image.dataset.fallbackReady = "true";
-    image.addEventListener("error", () => {
+    const showFallback = () => {
       image.hidden = true;
       const fallback = image.nextElementSibling;
       if (fallback instanceof HTMLElement) fallback.hidden = false;
-    });
+    };
+    image.addEventListener("error", showFallback);
+    // The request may already have failed before this script ran.
+    if (image.complete && image.naturalWidth === 0) showFallback();
   }
 </script>

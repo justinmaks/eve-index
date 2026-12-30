@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://index.stin.win/sitemap-index.xml
