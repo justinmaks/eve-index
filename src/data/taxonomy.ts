@@ -8,6 +8,8 @@ export const categorySlugs = [
   "hauling-logistics",
   "wormholes",
   "intel-safety",
+  "reference-data",
+  "client-utilities",
 ] as const;
 
 export type CategorySlug = (typeof categorySlugs)[number];
@@ -61,6 +63,18 @@ export const categories = [
     label: "Intel & Safety",
     description:
       "Tools for intel gathering, route awareness, and pilot safety.",
+  },
+  {
+    slug: "reference-data",
+    label: "Reference & Data",
+    description:
+      "Guides, game data references, server status, and developer resources.",
+  },
+  {
+    slug: "client-utilities",
+    label: "Client & Character Utilities",
+    description:
+      "Tools for managing game clients, settings, and character progress.",
   },
 ] as const satisfies readonly {
   slug: CategorySlug;
